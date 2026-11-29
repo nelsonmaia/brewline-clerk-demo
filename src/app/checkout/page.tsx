@@ -1,21 +1,16 @@
-import { auth, currentUser } from "@clerk/nextjs/server"
+import { auth0Connect } from "@/lib/auth0-connect"
+import { getShopper } from "@/lib/shopper"
 
 import { CheckoutForm } from "./CheckoutForm"
 
 export default async function CheckoutPage() {
-  const { userId, redirectToSignIn } = await auth()
-  if (!userId) {
-    // Clerk sends the customer to /sign-in and back here afterwards.
-    return redirectToSignIn()
-  }
-  const user = await currentUser()
+  const shopper = await getShopper()
+  // People go to /sign-in and back here; agents sign in through Auth0 Connect and come back here.
+  if (!shopper) return auth0Connect.redirectToSignIn("/checkout")
   return (
     <div className="wrap section narrow">
       <h1>Checkout</h1>
-      <CheckoutForm
-        name={[user?.firstName, user?.lastName].filter(Boolean).join(" ")}
-        email={user?.primaryEmailAddress?.emailAddress ?? ""}
-      />
+      <CheckoutForm name={[shopper.firstName, shopper.lastName].filter(Boolean).join(" ")} email={shopper.email ?? ""} />
     </div>
   )
 }

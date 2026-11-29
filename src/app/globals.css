@@ -118,3 +118,10 @@ code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .search { order: 3; flex-basis: 100%; }
   .pdp { grid-template-columns: 1fr; }
 }
+
+/* Auth0 Connect: agent sessions */
+.agent-bar { background: #3b2a6b; color: #efe9ff; font-size: 13px; text-align: center; padding: 6px 16px; }
+.pill.agent { background: #ece6ff; color: #4b2fb3; align-self: center; }
+.agent-banner { display: flex; justify-content: space-between; align-items: center; gap: 20px; background: #f3efff; border: 1px solid #d9cffc; border-radius: 14px; padding: 16px 20px; margin-bottom: 24px; }
+.agent-banner p { margin: 4px 0 0; color: #4a4458; font-size: 14px; }
+.notice h3 { margin-top: 0; }

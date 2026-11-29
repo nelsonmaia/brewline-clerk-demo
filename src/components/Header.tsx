@@ -1,14 +1,23 @@
 import { Show, UserButton } from "@clerk/nextjs"
-import { currentUser } from "@clerk/nextjs/server"
 import Link from "next/link"
 
 import { BasketCount } from "@/components/Basket"
+import { auth0Connect } from "@/lib/auth0-connect"
 import { categories } from "@/lib/products"
+import { displayName, getShopper } from "@/lib/shopper"
 
 export async function Header() {
-  const user = await currentUser()
+  const shopper = await getShopper()
+  // Signed out but recognisable as an AI agent: sign-in will go through Auth0 Connect.
+  const detected = shopper ? null : await auth0Connect.detect()
   return (
     <header className="site-header">
+      {detected && (
+        <div className="agent-bar">
+          AI agent detected{detected.agentId ? <> · <strong>{detected.agentId}</strong></> : null} (unverified). Signing in goes
+          through Auth0 Connect.
+        </div>
+      )}
       <div className="topbar">
         <span>Roasted Mondays, posted Tuesdays</span>
         <span className="hide-sm">Free UK delivery over £30</span>
@@ -23,13 +32,22 @@ export async function Header() {
           <input name="q" placeholder="Search beans, brewers, grinders" aria-label="Search" />
         </form>
         <nav className="actions">
-          <Show when="signed-out">
-            <Link href="/sign-in" className="action">Sign in</Link>
-          </Show>
-          <Show when="signed-in">
-            <Link href="/account" className="action">Hi, {user?.firstName ?? user?.primaryEmailAddress?.emailAddress?.split("@")[0] ?? "there"}</Link>
-            <UserButton />
-          </Show>
+          {shopper?.via === "agent" ? (
+            <>
+              <Link href="/account" className="action">Hi, {displayName(shopper)}</Link>
+              <span className="pill agent" title={`Signed in by an AI agent${shopper.agent?.agentId ? ` (${shopper.agent.agentId})` : ""} through Auth0 Connect`}>via agent</span>
+            </>
+          ) : (
+            <>
+              <Show when="signed-out">
+                <Link href="/sign-in" className="action">Sign in</Link>
+              </Show>
+              <Show when="signed-in">
+                <Link href="/account" className="action">Hi, {shopper ? displayName(shopper) : "there"}</Link>
+                <UserButton />
+              </Show>
+            </>
+          )}
           <Link href="/basket" className="action basket-link">Basket<BasketCount /></Link>
         </nav>
       </div>

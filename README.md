@@ -41,3 +41,30 @@ Account Portal.
 Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (sensitive),
 `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`. A Clerk
 development instance works on `*.vercel.app` domains. A production instance needs your own domain.
+
+## AI agents: Auth0 Connect
+
+AI agents sign customers in through Auth0, federated to this Clerk instance, with the
+[`auth0-connect`](https://github.com/nelsonmaia/auth0-connect-js) SDK. People keep using Clerk's
+sign-in unchanged.
+
+- Auth0 side (set up with the Auth0 Connect dashboard): enterprise OIDC connection `clerk` →
+  Clerk OAuth application "Auth0 (Brewline)" (consent screen on: Connected Accounts sends
+  `prompt=consent`), and the Auth0 application "Brewline (Auth0 Connect)" with Token Vault.
+- `src/lib/auth0-connect.ts`: SDK instance (`/sign-in`, Clerk's `redirect_url`).
+- `src/lib/shopper.ts`: `getShopper()`, the one current-user function. A Clerk session wins;
+  otherwise `recognize()` gives the verified Clerk user ID and the user is loaded with the Clerk
+  Backend API.
+- Sign-in and sign-up pages send detected agents to Auth0 Connect; account, checkout and profile use
+  `getShopper()` and `auth0Connect.redirectToSignIn()`. The header shows "via agent", and
+  `/account/profile` (Clerk's `<UserProfile>`) is blocked for agent sessions.
+- Try it: `/agent/grok` marks the browser as an agent, then **Sign in**. **End agent session** on
+  the account page signs it out.
+
+Env vars: `AUTH0_CONNECT_DOMAIN`, `AUTH0_CONNECT_CLIENT_ID`, `AUTH0_CONNECT_CLIENT_SECRET`,
+`AUTH0_CONNECT_SECRET`, `AUTH0_CONNECT_CONNECTION=clerk`, `AUTH0_CONNECT_UPSTREAM_ISSUER` (the
+Clerk Frontend API URL). Write them with
+`node node_modules/auth0-connect/scripts/setup-auth0.mjs --env-only --connection clerk --name "Brewline (Auth0 Connect)" --upstream-issuer https://teaching-mastiff-676.clerk.accounts.dev --write-env .env.local`.
+Without them the routes answer 503 and the store works as before. Callbacks are registered for
+`http://localhost:3001` and `https://brewline-clerk-demo.vercel.app`, so run locally with
+`PORT=3001`.
