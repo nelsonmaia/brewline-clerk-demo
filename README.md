@@ -68,3 +68,11 @@ Clerk Frontend API URL). Write them with
 Without them the routes answer 503 and the store works as before. Callbacks are registered for
 `http://localhost:3001` and `https://brewline-clerk-demo.vercel.app`, so run locally with
 `PORT=3001`.
+
+### Poppy-ready
+
+`src/app/.well-known/[...path]/route.ts` serves the Personal Agent Protocol discovery documents
+through `auth0-connect` (0.7+). They answer 404 until the tenant has Auth0 for Personal Agents and
+`AUTH0_CONNECT_POPPY_CONFIG` / `AUTH0_CONNECT_POPPY_AUDIENCE` are set; the browser-join route is
+`/api/auth0-connect/poppy/login` (the Application Login URI for `auth0 poppy setup`).
+`/api/auth0-connect/capabilities?check=tenant` shows what's active and what the tenant still lacks.
