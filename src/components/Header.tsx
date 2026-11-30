@@ -6,18 +6,25 @@ import { auth0Connect } from "@/lib/auth0-connect"
 import { categories } from "@/lib/products"
 import { displayName, getShopper } from "@/lib/shopper"
 
+// Display name when the signal gives one (auth0-connect 0.7.3+), else the agent ID.
+const agentLabel = (a: { agentId?: string; name?: string }) => a.name ?? a.agentId
+
 export async function Header() {
   const shopper = await getShopper()
   // Signed out but recognisable as an AI agent: sign-in will go through Auth0 Connect.
   const detected = shopper ? null : await auth0Connect.detect()
+  // auth0-connect 0.7.3+ with AUTH0_CONNECT_HONEYPOT_SCRIPT set; null or undefined otherwise.
+  const honeypotScript = (auth0Connect as { honeypotScript?: string | null }).honeypotScript
   return (
     <header className="site-header">
       {detected && (
         <div className="agent-bar">
-          AI agent detected{detected.agentId ? <> · <strong>{detected.agentId}</strong></> : null} (unverified). Signing in goes
+          AI agent detected{agentLabel(detected) ? <> · <strong>{agentLabel(detected)}</strong></> : null} (unverified). Signing in goes
           through Auth0 Connect.
         </div>
       )}
+      {/* Agents that don't identify themselves: browser-side detection, reloads once if it finds one. */}
+      {!shopper && !detected && honeypotScript && <script async src={`${honeypotScript}?reload=1`} />}
       <div className="topbar">
         <span>Roasted Mondays, posted Tuesdays</span>
         <span className="hide-sm">Free UK delivery over £30</span>
