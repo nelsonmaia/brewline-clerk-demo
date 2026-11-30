@@ -58,7 +58,8 @@ sign-in unchanged.
 - Sign-in and sign-up pages send detected agents to Auth0 Connect; account, checkout and profile use
   `getShopper()` and `auth0Connect.redirectToSignIn()`. The header shows "via agent", and
   `/account/profile` (Clerk's `<UserProfile>`) is blocked for agent sessions.
-- Try it: `/agent/grok` marks the browser as an agent, then **Sign in**. **End agent session** on
+- Try it: open the store from an AI agent (detected in the browser) and **Sign in**. For tests,
+  `/api/auth0-connect/enter?agent_id=grok&returnTo=/` marks the browser as an agent. **End agent session** on
   the account page signs it out.
 
 Env vars: `AUTH0_CONNECT_DOMAIN`, `AUTH0_CONNECT_CLIENT_ID`, `AUTH0_CONNECT_CLIENT_SECRET`,
