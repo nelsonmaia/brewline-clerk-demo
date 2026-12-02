@@ -13,8 +13,8 @@ export async function Header() {
   const shopper = await getShopper()
   // Signed out but recognisable as an AI agent: sign-in will go through Auth0 Connect.
   const detected = shopper ? null : await auth0Connect.detect()
-  // auth0-connect 0.7.3+ with AUTH0_CONNECT_HONEYPOT_SCRIPT set; null or undefined otherwise.
-  const honeypotScript = (auth0Connect as { honeypotScript?: string | null }).honeypotScript
+  // auth0-connect 0.9+ with AUTH0_CONNECT_AGENT_DETECT_KEY set; null otherwise.
+  const agentDetectScript = auth0Connect.agentDetectScript
   return (
     <header className="site-header">
       {detected && (
@@ -24,7 +24,7 @@ export async function Header() {
         </div>
       )}
       {/* Agents that don't identify themselves: browser-side detection, reloads once if it finds one. */}
-      {!shopper && !detected && honeypotScript && <script async src={`${honeypotScript}?reload=1`} />}
+      {!shopper && !detected && agentDetectScript && <script async src={`${agentDetectScript}?reload=1`} />}
       <div className="topbar">
         <span>Roasted Mondays, posted Tuesdays</span>
         <span className="hide-sm">Free UK delivery over £30</span>
