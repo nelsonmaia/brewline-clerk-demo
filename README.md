@@ -54,7 +54,7 @@ sign-in unchanged.
 - `src/lib/auth0-connect.ts`: SDK instance (`/sign-in`, Clerk's `redirect_url`).
 - `src/lib/shopper.ts`: `getShopper()`, the one current-user function. A Clerk session wins;
   otherwise `recognize()` gives the verified Clerk user ID and the user is loaded with the Clerk
-  Backend API.
+  Backend API (diagram below).
 - Sign-in and sign-up pages send detected agents to Auth0 Connect; account, checkout and profile use
   `getShopper()` and `auth0Connect.redirectToSignIn()`. The header shows "via agent", and
   `/account/profile` (Clerk's `<UserProfile>`) is blocked for agent sessions.
@@ -66,9 +66,33 @@ Env vars: `AUTH0_CONNECT_DOMAIN`, `AUTH0_CONNECT_CLIENT_ID`, `AUTH0_CONNECT_CLIE
 `AUTH0_CONNECT_SECRET`, `AUTH0_CONNECT_CONNECTION=clerk`, `AUTH0_CONNECT_UPSTREAM_ISSUER` (the
 Clerk Frontend API URL). Write them with
 `node node_modules/auth0-connect/scripts/setup-auth0.mjs --env-only --connection clerk --name "Brewline (Auth0 Connect)" --upstream-issuer https://teaching-mastiff-676.clerk.accounts.dev --write-env .env.local`.
-Without them the routes answer 503 and the store works as before. Callbacks are registered for
+Add `AUTH0_CONNECT_AGENT_DETECT_KEY` for browser-side agent detection. Without the others the
+routes answer 503 and the store works as before. Callbacks are registered for
 `http://localhost:3001` and `https://brewline-clerk-demo.vercel.app`, so run locally with
 `PORT=3001`.
+
+**Session hydration** (each request without a Clerk session):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Agent's browser
+    participant W as Brewline
+    participant S as auth0-connect SDK
+    participant C as Clerk
+    B->>W: Opens a page (agent session cookie)
+    W->>W: getShopper(): no Clerk session
+    W->>S: recognize()
+    S->>C: userinfo with the Clerk access token (from Token Vault, cached 60 s)
+    C->>S: sub = the Clerk user ID
+    S->>W: Assets: the agent, the Clerk user ID, claims
+    W->>C: Backend API: users.getUser(user ID)
+    W->>W: fromClerkUser(): the store's shopper, "via agent"
+    W->>B: The page, as that customer
+```
+
+The Clerk token is renewed through Token Vault when it expires. How the agent signs in before this:
+the [SDK's README](https://github.com/nelsonmaia/auth0-connect-js/tree/main#how-it-works).
 
 ### Poppy-ready
 
