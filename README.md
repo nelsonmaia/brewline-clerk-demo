@@ -3,8 +3,9 @@
 A fictional coffee shop (beans, brewers, grinders, kettles) built with **Next.js (App Router)** and
 **Clerk** (`@clerk/nextjs` 7) for sign-up, sign-in and account management. It's the second demo app
 for the Auth0 Connect experiments ([auth0-connect-js](https://github.com/nelsonmaia/auth0-connect-js));
-the first is the Ory-based [Vale & Co. store](https://github.com/nelsonmaia/ory-demo). This version
-uses Clerk only, with no Auth0.
+the first is the Ory-based [Vale & Co. store](https://github.com/nelsonmaia/ory-demo). People sign
+in with Clerk only; AI agents sign in through Auth0 (see "AI agents: Auth0 Connect"). Live at
+https://brewline-clerk-demo.vercel.app.
 
 | Area | Route | Auth |
 | --- | --- | --- |
@@ -29,7 +30,7 @@ Sign-in methods (Clerk development instance): email code, password, Google.
 ```sh
 cp .env.example .env.local   # Clerk publishable and secret keys (Dashboard → API keys)
 npm install
-npm run dev                  # http://localhost:3000
+PORT=3001 npm run dev        # http://localhost:3001 (the Auth0 callbacks are registered for this port)
 ```
 
 `NEXT_PUBLIC_CLERK_SIGN_IN_URL` / `NEXT_PUBLIC_CLERK_SIGN_UP_URL` point Clerk's server-side redirects
@@ -41,12 +42,13 @@ Account Portal.
 Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (sensitive),
 `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`. A Clerk
 development instance works on `*.vercel.app` domains. A production instance needs your own domain.
+Add the `AUTH0_CONNECT_*` variables for agent sign-in (see `.env.example`), secrets as sensitive.
 
 ## AI agents: Auth0 Connect
 
-AI agents sign customers in through Auth0, federated to this Clerk instance, with the
-[`auth0-connect`](https://github.com/nelsonmaia/auth0-connect-js) SDK. People keep using Clerk's
-sign-in unchanged.
+AI agents sign customers in through Auth0 (tenant `lozano`), federated to this Clerk instance, with
+the [`auth0-connect`](https://github.com/nelsonmaia/auth0-connect-js/tree/main) SDK. People keep
+using Clerk's sign-in unchanged.
 
 - Auth0 side (set up with the Auth0 Connect dashboard): enterprise OIDC connection `clerk` →
   Clerk OAuth application "Auth0 (Brewline)" (consent screen on: Connected Accounts sends
@@ -56,8 +58,9 @@ sign-in unchanged.
   otherwise `recognize()` gives the verified Clerk user ID and the user is loaded with the Clerk
   Backend API (diagram below).
 - Sign-in and sign-up pages send detected agents to Auth0 Connect; account, checkout and profile use
-  `getShopper()` and `auth0Connect.redirectToSignIn()`. The header shows "via agent", and
-  `/account/profile` (Clerk's `<UserProfile>`) is blocked for agent sessions.
+  `getShopper()` and `auth0Connect.redirectToSignIn()`. The header shows "via agent" and a purple
+  agent bar (detected while signed out, or signed in for a customer), and `/account/profile`
+  (Clerk's `<UserProfile>`) is blocked for agent sessions.
 - Try it: open the store from an AI agent (detected in the browser) and **Sign in**. For tests,
   `/api/auth0-connect/enter?agent_id=grok&returnTo=/` marks the browser as an agent. **End agent session** on
   the account page signs it out.
@@ -65,11 +68,11 @@ sign-in unchanged.
 Env vars: `AUTH0_CONNECT_DOMAIN`, `AUTH0_CONNECT_CLIENT_ID`, `AUTH0_CONNECT_CLIENT_SECRET`,
 `AUTH0_CONNECT_SECRET`, `AUTH0_CONNECT_CONNECTION=clerk`, `AUTH0_CONNECT_UPSTREAM_ISSUER` (the
 Clerk Frontend API URL). Write them with
-`node node_modules/auth0-connect/scripts/setup-auth0.mjs --env-only --connection clerk --name "Brewline (Auth0 Connect)" --upstream-issuer https://teaching-mastiff-676.clerk.accounts.dev --write-env .env.local`.
-Add `AUTH0_CONNECT_AGENT_DETECT_KEY` for browser-side agent detection. Without the others the
-routes answer 503 and the store works as before. Callbacks are registered for
-`http://localhost:3001` and `https://brewline-clerk-demo.vercel.app`, so run locally with
-`PORT=3001`.
+`node node_modules/auth0-connect/scripts/setup-auth0.mjs --env-only --connection clerk --name "Brewline (Auth0 Connect)" --upstream-issuer https://<your-app>.clerk.accounts.dev --write-env .env.local`.
+Add `AUTH0_CONNECT_AGENT_DETECT_KEY` for browser-side agent detection; the detector's key must
+allow this site's origin (it answers 403 otherwise, and the SDK logs a timeout). Without the others
+the routes answer 503 and the store works as before. Callbacks are registered for
+`http://localhost:3001` and `https://brewline-clerk-demo.vercel.app`.
 
 **Session hydration** (each request without a Clerk session):
 
@@ -97,7 +100,21 @@ the [SDK's README](https://github.com/nelsonmaia/auth0-connect-js/tree/main#how-
 ### Poppy-ready
 
 `src/app/.well-known/[...path]/route.ts` serves the Personal Agent Protocol discovery documents
-through `auth0-connect` (0.7+). They answer 404 until the tenant has Auth0 for Personal Agents and
-`AUTH0_CONNECT_POPPY_CONFIG` / `AUTH0_CONNECT_POPPY_AUDIENCE` are set; the browser-join route is
-`/api/auth0-connect/poppy/login` (the Application Login URI for `auth0 poppy setup`).
-`/api/auth0-connect/capabilities?check=tenant` shows what's active and what the tenant still lacks.
+through `auth0-connect`. Poppy isn't configured for Brewline yet, so they answer 404; set
+`AUTH0_CONNECT_POPPY_CONFIG` and `AUTH0_CONNECT_POPPY_AUDIENCE` once it is. The Application Login URI
+is `/api/auth0-connect/login`. `/api/auth0-connect/capabilities?check=tenant` shows what's active and
+what the tenant still lacks.
+
+## Updating the SDK
+
+The store installs `auth0-connect` from a packed copy in `vendor/`, not from GitHub: the SDK repo is
+private, so Vercel can't fetch it.
+
+```sh
+# in the auth0-connect-js repo (bump its version first)
+npm pack                                  # writes auth0-connect-<version>.tgz
+# here
+cp ../auth0-connect-js/auth0-connect-<version>.tgz vendor/
+npm install ./vendor/auth0-connect-<version>.tgz
+git rm vendor/auth0-connect-<old version>.tgz
+```
