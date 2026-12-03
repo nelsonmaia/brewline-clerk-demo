@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@clerk/nextjs": "7.10.10",
-    "auth0-connect": "github:nelsonmaia/auth0-connect-js#6a56248",
+    "auth0-connect": "github:nelsonmaia/auth0-connect-js#9b4f8d8",
     "next": "15.5.29",
     "react": "19.1.10",
     "react-dom": "19.1.10"

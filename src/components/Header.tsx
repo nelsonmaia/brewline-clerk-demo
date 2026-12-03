@@ -23,6 +23,13 @@ export async function Header() {
           through Auth0 Connect.
         </div>
       )}
+      {shopper?.via === "agent" && shopper.agent && (
+        <div className="agent-bar">
+          AI agent signed in · <strong>{agentLabel(shopper.agent)}</strong>
+          {shopper.agent.verified ? " (verified by Auth0)" : ""}, acting for {displayName(shopper)} through Auth0 Connect. End it from your
+          account page.
+        </div>
+      )}
       {/* Agents that don't identify themselves: browser-side detection, reloads once if it finds one. */}
       {!shopper && !detected && agentDetectScript && <script async src={`${agentDetectScript}?reload=1`} />}
       <div className="topbar">
